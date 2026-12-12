@@ -151,6 +151,7 @@
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      white-space: nowrap;
       transition: all 0.14s ease;
     }
 
@@ -180,13 +181,14 @@
       border: 1px solid var(--panel-border);
       border-radius: 12px;
       padding: 5px 10px;
-      z-index: 10;
+      z-index: 12;
       font-size: 0.72rem;
       font-weight: 800;
     }
 
     .studio-label {
       color: var(--text-muted);
+      white-space: nowrap;
     }
 
     .color-dot {
@@ -195,6 +197,7 @@
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .color-dot.active {
@@ -275,6 +278,50 @@
         align-items: center;
         justify-content: space-between;
         padding: 14px 16px;
+      }
+    }
+
+    @media (max-width: 679px) {
+      .top-bar {
+        top: 8px;
+        padding: 7px 10px;
+        gap: 6px;
+      }
+
+      .stat-group {
+        gap: 8px;
+      }
+
+      .stat-box strong {
+        font-size: 0.88rem;
+      }
+
+      .mini-btn {
+        padding: 4px 7px;
+        font-size: 0.7rem;
+      }
+
+      .studio-bar {
+        top: 108px;
+        padding: 5px 8px;
+        gap: 5px;
+      }
+
+      .center-readout {
+        top: 29%;
+      }
+
+      .stake-group {
+        display: grid;
+        grid-template-columns: auto repeat(4, 1fr);
+        width: 100%;
+        gap: 6px;
+      }
+
+      .stake-chip {
+        padding: 8px 4px;
+        font-size: 0.82rem;
+        text-align: center;
       }
     }
 
