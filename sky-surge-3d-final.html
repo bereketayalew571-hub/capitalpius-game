@@ -283,45 +283,80 @@
 
     @media (max-width: 679px) {
       .top-bar {
-        top: 8px;
-        padding: 7px 10px;
-        gap: 6px;
+        top: 6px;
+        width: 96vw;
+        padding: 6px 8px;
+        gap: 5px;
       }
 
       .stat-group {
-        gap: 8px;
+        gap: 6px;
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .stat-box span {
+        font-size: 0.6rem;
       }
 
       .stat-box strong {
-        font-size: 0.88rem;
+        font-size: 0.84rem;
+      }
+
+      .history-row {
+        gap: 4px;
+        justify-content: flex-start;
+      }
+
+      .hist-pill {
+        padding: 2px 6px;
+        font-size: 0.66rem;
       }
 
       .mini-btn {
-        padding: 4px 7px;
-        font-size: 0.7rem;
+        padding: 4px 6px;
+        font-size: 0.68rem;
       }
 
       .studio-bar {
-        top: 108px;
+        top: auto;
+        bottom: 128px;
+        width: 96vw;
         padding: 5px 8px;
         gap: 5px;
       }
 
       .center-readout {
-        top: 29%;
+        top: 32%;
+      }
+
+      .mult-num {
+        font-size: clamp(2.1rem, 6.5vw, 3.2rem);
+      }
+
+      .control-panel {
+        bottom: 10px;
+        width: 96vw;
+        padding: 10px 12px;
+        gap: 8px;
       }
 
       .stake-group {
         display: grid;
         grid-template-columns: auto repeat(4, 1fr);
         width: 100%;
-        gap: 6px;
+        gap: 5px;
       }
 
       .stake-chip {
-        padding: 8px 4px;
-        font-size: 0.82rem;
+        padding: 7px 4px;
+        font-size: 0.8rem;
         text-align: center;
+      }
+
+      .action-btn {
+        padding: 12px 16px;
+        font-size: 0.95rem;
       }
     }
 
