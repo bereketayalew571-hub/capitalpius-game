@@ -23,24 +23,6 @@
       --pill-bg: rgba(30, 41, 59, 0.94);
     }
 
-    body.theme-golden {
-      --panel-bg: rgba(28, 22, 16, 0.9);
-      --panel-border: rgba(250, 204, 21, 0.35);
-      --text-main: #fffbeb;
-      --text-muted: #fde68a;
-      --pill-bg: rgba(45, 34, 20, 0.94);
-    }
-
-    body.color-gold {
-      --accent: #d97706;
-      --accent-soft: rgba(217, 119, 6, 0.24);
-    }
-
-    body.color-emerald {
-      --accent: #059669;
-      --accent-soft: rgba(5, 150, 105, 0.24);
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
@@ -165,46 +147,6 @@
       color: var(--accent);
     }
 
-    .studio-bar {
-      position: absolute;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      max-width: 95vw;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 6px;
-      background: var(--panel-bg);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--panel-border);
-      border-radius: 12px;
-      padding: 5px 10px;
-      z-index: 12;
-      font-size: 0.72rem;
-      font-weight: 800;
-    }
-
-    .studio-label {
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .color-dot {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .color-dot.active {
-      border-color: var(--text-main);
-      transform: scale(1.12);
-    }
-
     .center-readout {
       position: absolute;
       top: 23%;
@@ -318,23 +260,16 @@
         font-size: 0.68rem;
       }
 
-      .studio-bar {
-        top: 176px;
-        width: 96vw;
-        padding: 5px 8px;
-        gap: 5px;
-      }
-
       .center-readout {
-        top: 36%;
+        top: 28%;
       }
 
       .mult-num {
-        font-size: clamp(2rem, 6.2vw, 3rem);
+        font-size: clamp(2.1rem, 6.5vw, 3.2rem);
       }
 
       .control-panel {
-        bottom: 10px;
+        bottom: 12px;
         width: 96vw;
         padding: 10px 12px;
         gap: 8px;
@@ -356,6 +291,7 @@
       .action-btn {
         padding: 12px 16px;
         font-size: 0.95rem;
+        display: block;
       }
     }
 
@@ -479,7 +415,7 @@
     }
   </style>
 </head>
-<body class="color-cyan">
+<body>
   <div id="skyWrap">
     <div class="top-bar">
       <div class="stat-group">
@@ -504,23 +440,12 @@
         <button type="button" class="mini-btn active-opt" id="chaseViewBtn">Chase</button>
         <button type="button" class="mini-btn" id="sideViewBtn">Side</button>
         <button type="button" class="mini-btn" id="frontViewBtn">Front</button>
+        <button type="button" class="mini-btn" id="nightToggleBtn">Night</button>
         <button type="button" class="mini-btn" id="toggleHistoryBtn">History</button>
         <button type="button" class="mini-btn" id="toggleSoundBtn">Sound</button>
         <a href="page-4.html" class="mini-btn" id="dashNavBtn" style="display:none;">Dashboard</a>
         <a href="index.html" class="mini-btn" id="homeNavBtn">Home</a>
       </div>
-    </div>
-
-    <div class="studio-bar">
-      <span class="studio-label">Sky:</span>
-      <button type="button" class="mini-btn active-opt" data-theme="day">Day</button>
-      <button type="button" class="mini-btn" data-theme="golden">Golden</button>
-      <button type="button" class="mini-btn" data-theme="night">Night</button>
-
-      <span class="studio-label" style="margin-left: 6px;">Accent:</span>
-      <button type="button" class="color-dot active" data-color="cyan" title="Sky Blue" style="background:#0284c7;"></button>
-      <button type="button" class="color-dot" data-color="gold" title="Amber Gold" style="background:#d97706;"></button>
-      <button type="button" class="color-dot" data-color="emerald" title="Emerald" style="background:#059669;"></button>
     </div>
 
     <div class="history-drawer" id="historyDrawer">
@@ -563,6 +488,7 @@
     const chaseViewBtn = document.getElementById("chaseViewBtn");
     const sideViewBtn = document.getElementById("sideViewBtn");
     const frontViewBtn = document.getElementById("frontViewBtn");
+    const nightToggleBtn = document.getElementById("nightToggleBtn");
     const toggleHistoryBtn = document.getElementById("toggleHistoryBtn");
     const closeHistoryBtn = document.getElementById("closeHistoryBtn");
     const toggleSoundBtn = document.getElementById("toggleSoundBtn");
@@ -572,8 +498,6 @@
     const livePayoutPill = document.getElementById("livePayoutPill");
     const mainActionBtn = document.getElementById("mainActionBtn");
     const stakeChips = document.querySelectorAll(".stake-chip");
-    const themeBtns = document.querySelectorAll("[data-theme]");
-    const colorDots = document.querySelectorAll("[data-color]");
 
     // 1. THREE.JS 3D SCENE, MOBILE-FRIENDLY VIEWPORT & SLEEK JET
     const scene = new THREE.Scene();
@@ -839,77 +763,34 @@
     jet.position.set(0, -0.7, 0.5);
     scene.add(jet);
 
-    const skyThemes = {
-      day: {
-        bodyClass: "",
-        skyHex: 0x7dd3fc,
-        groundHex: 0x1e6b52,
-        cloudHex: 0xffffff,
-        cloudOpacity: 0.78,
-        sunHex: 0xfef08a,
-        ambIntensity: 0.92
-      },
-      golden: {
-        bodyClass: "theme-golden",
-        skyHex: 0xf59e0b,
-        groundHex: 0x451a03,
-        cloudHex: 0xfde68a,
-        cloudOpacity: 0.65,
-        sunHex: 0xfffbeb,
-        ambIntensity: 0.85
-      },
-      night: {
-        bodyClass: "theme-night",
-        skyHex: 0x061024,
-        groundHex: 0x0b172e,
-        cloudHex: 0x93c5fd,
-        cloudOpacity: 0.42,
-        sunHex: 0xe2e8f0,
-        ambIntensity: 0.72
+    let isNight = false;
+
+    function setNightMode(enableNight) {
+      isNight = Boolean(enableNight);
+      document.body.classList.toggle("theme-night", isNight);
+      nightToggleBtn.classList.toggle("active-opt", isNight);
+
+      if (isNight) {
+        scene.background.setHex(0x061024);
+        fog.color.setHex(0x061024);
+        groundMat.color.setHex(0x0b172e);
+        cloudMat.color.setHex(0x93c5fd);
+        cloudMat.opacity = 0.42;
+        sunOrb.material.color.setHex(0xe2e8f0);
+        ambientLight.intensity = 0.72;
+      } else {
+        scene.background.setHex(0x7dd3fc);
+        fog.color.setHex(0x7dd3fc);
+        groundMat.color.setHex(0x1e6b52);
+        cloudMat.color.setHex(0xffffff);
+        cloudMat.opacity = 0.78;
+        sunOrb.material.color.setHex(0xfef08a);
+        ambientLight.intensity = 0.92;
       }
-    };
-
-    const accentHexMap = {
-      cyan: 0x0284c7,
-      gold: 0xd97706,
-      emerald: 0x059669
-    };
-
-    function applyTheme(themeKey) {
-      const cfg = skyThemes[themeKey] || skyThemes.day;
-      document.body.classList.remove("theme-night", "theme-golden");
-      if (cfg.bodyClass) document.body.classList.add(cfg.bodyClass);
-
-      scene.background.setHex(cfg.skyHex);
-      fog.color.setHex(cfg.skyHex);
-      groundMat.color.setHex(cfg.groundHex);
-      cloudMat.color.setHex(cfg.cloudHex);
-      cloudMat.opacity = cfg.cloudOpacity;
-      sunOrb.material.color.setHex(cfg.sunHex);
-      ambientLight.intensity = cfg.ambIntensity;
-
-      themeBtns.forEach((b) => {
-        b.classList.toggle("active-opt", b.dataset.theme === themeKey);
-      });
     }
 
-    function applyAccentColor(colorKey) {
-      const hex = accentHexMap[colorKey] || accentHexMap.cyan;
-      document.body.classList.remove("color-cyan", "color-gold", "color-emerald");
-      document.body.classList.add(`color-${colorKey}`);
-      accentMat.color.setHex(hex);
-
-      colorDots.forEach((d) => {
-        d.classList.toggle("active", d.dataset.color === colorKey);
-      });
-    }
-
-    themeBtns.forEach((b) => {
-      b.addEventListener("click", () => applyTheme(b.dataset.theme));
-    });
-
-    colorDots.forEach((d) => {
-      d.addEventListener("click", () => applyAccentColor(d.dataset.color));
+    nightToggleBtn.addEventListener("click", () => {
+      setNightMode(!isNight);
     });
 
     const particles = [];
