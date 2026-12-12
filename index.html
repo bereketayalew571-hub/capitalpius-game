@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAPITAL PLUS GAME — Page 1</title>
+  <link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#070d1f" />
+  <style>
+    :root {
+      --bg-dark: #070d1f;
+      --card-bg: rgba(15, 23, 42, 0.88);
+      --card-border: rgba(148, 163, 184, 0.22);
+      --gold: #facc15;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(250, 204, 21, 0.15), transparent 42%),
+        var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100dvh;
+      padding: 20px 14px 56px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .brand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 22px;
+    }
+
+    .brand-logo {
+      font-size: clamp(1.1rem, 3vw, 1.45rem);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #fef08a, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tag {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .hero-box {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .hero-3d-title {
+      font-size: clamp(1.9rem, 5.2vw, 3.3rem);
+      font-weight: 900;
+      line-height: 1.18;
+      color: #ffffff;
+      text-shadow:
+        0 2px 0 #0284c7,
+        0 4px 0 #0369a1,
+        0 6px 0 #1e293b,
+        0 14px 28px rgba(0, 0, 0, 0.65);
+      margin-bottom: 10px;
+    }
+
+    .hero-3d-title span {
+      color: var(--gold);
+      text-shadow:
+        0 2px 0 #b45309,
+        0 4px 0 #78350f,
+        0 12px 24px rgba(250, 204, 21, 0.25);
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      max-width: 640px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .preview-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .preview-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .preview-top h2 {
+      font-size: 1rem;
+      color: var(--cyan);
+    }
+
+    .preview-chip {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #061024;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    #liveAnimCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .preview-hud {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .hud-badge {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--gold);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .hud-mult {
+      font-size: clamp(1.5rem, 4vw, 2.3rem);
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+    }
+
+    .cta-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .cta-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .main-cta {
+      border: none;
+      border-radius: 16px;
+      padding: 18px 20px;
+      font-size: 1.08rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .main-cta:hover {
+      transform: translateY(-2px);
+    }
+
+    .main-cta small {
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    .demo-cta {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #04101f;
+      box-shadow: 0 12px 28px rgba(2, 132, 199, 0.35);
+    }
+
+    .real-cta {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #171204;
+      box-shadow: 0 12px 28px rgba(245, 158, 11, 0.32);
+    }
+
+    .demo-setup-panel {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      padding: 18px;
+      margin-top: 8px;
+    }
+
+    .demo-setup-panel.open {
+      display: block;
+    }
+
+    .demo-info-banner {
+      background: rgba(56, 189, 248, 0.12);
+      border-left: 4px solid var(--cyan);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: #e0f2fe;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .amount-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .amt-chip {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .amt-chip.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .custom-amt-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .custom-amt-row label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .custom-amt-row input {
+      width: 180px;
+      background: #0b1326;
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .enter-game-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* Discreet Admin Click on Page 1 Only */
+    .discreet-admin-bar {
+      margin-top: 28px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .admin-trigger-btn {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      color: rgba(148, 163, 184, 0.42);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .admin-trigger-btn:hover {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-muted);
+      border-color: var(--card-border);
+    }
+
+    /* Admin Lock Modal */
+    .admin-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      z-index: 60;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .admin-modal-backdrop.open {
+      display: flex;
+    }
+
+    .admin-modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #0f172a;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .admin-modal-card h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .admin-modal-card p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .admin-pw-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .admin-pw-row input {
+      flex: 1;
+      background: #070d1f;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+
+    .admin-pw-toggle {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-pw-toggle:hover {
+      color: var(--text-main);
+    }
+
+    .admin-error-msg {
+      color: var(--danger);
+      font-size: 0.82rem;
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    .admin-modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .admin-cancel-btn {
+      flex: 1;
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-unlock-btn {
+      flex: 1;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      border: none;
+      color: #171204;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="brand-header">
+      <div class="brand-logo">CAPITAL PLUS GAME</div>
+      <div class="brand-tag">Page 1 · Entry &amp; Live Preview</div>
+    </header>
+
+    <section class="hero-box">
+      <h1 class="hero-3d-title">
+        A Game Where You Can <span>Make Money</span>
+      </h1>
+      <p class="hero-sub">
+        Cash out at the right moment before the flight ends to build your payout. Watch how the live flight looks below, then choose <strong>DEMO</strong> or <strong>REAL MAKE MONEY</strong>.
+      </p>
+    </section>
+
+    <section class="preview-card">
+      <div class="preview-top">
+        <h2>How the Game Looks in Action</h2>
+        <span class="preview-chip">Live Flight Preview</span>
+      </div>
+
+      <div class="preview-stage">
+        <div class="preview-hud">
+          <span class="hud-badge">SKY SURGE 3D · LIVE DEMO</span>
+          <span class="hud-mult" id="previewMult">1.85x</span>
+        </div>
+        <canvas id="liveAnimCanvas"></canvas>
+      </div>
+    </section>
+
+    <section class="cta-grid">
+      <button type="button" class="main-cta demo-cta" id="demoBtn">
+        <span>DEMO</span>
+        <small>Learn how making money works &amp; pick your Demo Amount</small>
+      </button>
+
+      <button type="button" class="main-cta real-cta" id="realBtn">
+        <span>REAL MAKE MONEY</span>
+        <small>Continue to the real money flow &amp; next stage</small>
+      </button>
+    </section>
+
+    <section class="demo-setup-panel" id="demoSetupPanel">
+      <div class="demo-info-banner">
+        <strong>Good to know:</strong> Players can earn payouts in this game by executing <strong>Cash Out</strong> before the round ends. Choose your starting <strong>Demo Amount</strong> below and click <strong>Enter Game</strong> to jump straight into the game.
+      </div>
+
+      <div class="amount-chips">
+        <button type="button" class="amt-chip" data-amt="500">500</button>
+        <button type="button" class="amt-chip active" data-amt="1000">1,000</button>
+        <button type="button" class="amt-chip" data-amt="2500">2,500</button>
+        <button type="button" class="amt-chip" data-amt="5000">5,000</button>
+      </div>
+
+      <div class="custom-amt-row">
+        <label for="customDemoAmt">Or enter a custom Amount:</label>
+        <input type="number" id="customDemoAmt" min="50" max="1000000" value="1000" />
+      </div>
+
+      <button type="button" class="enter-game-btn" id="launchDemoGameBtn">
+        Enter Game
+      </button>
+    </section>
+
+    <!-- Discreet Admin Click on Page 1 Only -->
+    <div class="discreet-admin-bar">
+      <button type="button" class="admin-trigger-btn" id="adminTriggerBtn" aria-label="Admin">Admin</button>
+    </div>
+  </div>
+
+  <!-- Admin Lock Modal -->
+  <div class="admin-modal-backdrop" id="adminModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+    <div class="admin-modal-card">
+      <h3 id="adminModalTitle">Admin Access</h3>
+      <p>Enter the admin password to open the admin page.</p>
+      <div class="admin-pw-row">
+        <input type="password" id="adminPasswordInput" placeholder="Enter password" autocomplete="off" />
+        <button type="button" class="admin-pw-toggle" id="adminPwToggle">Show</button>
+      </div>
+      <div class="admin-error-msg" id="adminErrorMsg"></div>
+      <div class="admin-modal-actions">
+        <button type="button" class="admin-cancel-btn" id="adminCancelBtn">Cancel</button>
+        <button type="button" class="admin-unlock-btn" id="adminUnlockBtn">Open Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_SECRET = "Uniquebeka@1998";
+    const ADMIN_SESSION_KEY = "capital_plus_admin_auth";
+
+    const liveAnimCanvas = document.getElementById("liveAnimCanvas");
+    const previewMult = document.getElementById("previewMult");
+    const demoBtn = document.getElementById("demoBtn");
+    const realBtn = document.getElementById("realBtn");
+    const demoSetupPanel = document.getElementById("demoSetupPanel");
+    const amtChips = document.querySelectorAll(".amt-chip");
+    const customDemoAmt = document.getElementById("customDemoAmt");
+    const launchDemoGameBtn = document.getElementById("launchDemoGameBtn");
+
+    const ctx = liveAnimCanvas.getContext("2d");
+    let multVal = 1.2;
+    let tick = 0;
+
+    function drawPreviewFrame() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = liveAnimCanvas.getBoundingClientRect();
+      const w = Math.max(300, Math.floor(rect.width * dpr));
+      const h = Math.max(160, Math.floor(rect.height * dpr));
+      if (liveAnimCanvas.width !== w || liveAnimCanvas.height !== h) {
+        liveAnimCanvas.width = w;
+        liveAnimCanvas.height = h;
+      }
+
+      tick += 0.04;
+      multVal += 0.008;
+      if (multVal > 4.2) multVal = 1.05;
+      previewMult.textContent = `${multVal.toFixed(2)}x`;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#0369a1");
+      sky.addColorStop(0.65, "#0f172a");
+      sky.addColorStop(1, "#020617");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "rgba(186, 230, 253, 0.22)";
+      for (let i = 0; i < 6; i++) {
+        const cx = ((w + 220) - ((tick * 45 + i * 190) % (w + 220)));
+        const cy = h * (0.18 + (i % 3) * 0.18);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 48 * dpr, 15 * dpr, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const jetX = w * 0.52 + Math.sin(tick * 1.4) * 18 * dpr;
+      const jetY = h * 0.62 - Math.min(h * 0.24, (multVal - 1) * 28 * dpr);
+
+      ctx.save();
+      ctx.translate(jetX, jetY);
+      ctx.rotate(-0.22 + Math.sin(tick * 2.2) * 0.04);
+
+      ctx.fillStyle = multVal >= 2.0 ? "#facc15" : "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(-26 * dpr, 0);
+      ctx.lineTo(-46 * dpr - Math.sin(tick * 25) * 6 * dpr, -5 * dpr);
+      ctx.lineTo(-46 * dpr - Math.sin(tick * 25) * 6 * dpr, 5 * dpr);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 28 * dpr, 6 * dpr, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(-4 * dpr, 0);
+      ctx.lineTo(8 * dpr, -16 * dpr);
+      ctx.lineTo(14 * dpr, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+      requestAnimationFrame(drawPreviewFrame);
+    }
+    drawPreviewFrame();
+
+    demoBtn.addEventListener("click", () => {
+      demoSetupPanel.classList.toggle("open");
+      demoSetupPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    realBtn.addEventListener("click", () => {
+      localStorage.setItem("capital_plus_mode", "REAL");
+      localStorage.setItem("capital_plus_p3_tab", "signin");
+      window.location.href = "page-2.html";
+    });
+
+    amtChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        amtChips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        customDemoAmt.value = chip.dataset.amt;
+      });
+    });
+
+    launchDemoGameBtn.addEventListener("click", () => {
+      const chosenAmt = Number(customDemoAmt.value);
+      if (!Number.isFinite(chosenAmt) || chosenAmt < 20) {
+        alert("Please enter a Demo Amount of at least 20.");
+        return;
+      }
+      const cleanAmt = Math.floor(chosenAmt);
+      localStorage.setItem("sky_surge_bal", String(cleanAmt));
+      localStorage.setItem("capital_plus_mode", "DEMO");
+      localStorage.setItem("capital_plus_demo_start", "1");
+
+      window.location.href = "sky-surge-3d-final.html";
+    });
+
+    // Discreet Admin Lock Flow on Page 1
+    const adminTriggerBtn = document.getElementById("adminTriggerBtn");
+    const adminModalBackdrop = document.getElementById("adminModalBackdrop");
+    const adminPasswordInput = document.getElementById("adminPasswordInput");
+    const adminPwToggle = document.getElementById("adminPwToggle");
+    const adminErrorMsg = document.getElementById("adminErrorMsg");
+    const adminCancelBtn = document.getElementById("adminCancelBtn");
+    const adminUnlockBtn = document.getElementById("adminUnlockBtn");
+
+    function openAdminModal() {
+      adminPasswordInput.value = "";
+      adminPasswordInput.type = "password";
+      adminPwToggle.textContent = "Show";
+      adminErrorMsg.textContent = "";
+      adminModalBackdrop.classList.add("open");
+      setTimeout(() => adminPasswordInput.focus(), 40);
+    }
+
+    function closeAdminModal() {
+      adminModalBackdrop.classList.remove("open");
+    }
+
+    adminTriggerBtn.addEventListener("click", openAdminModal);
+    adminCancelBtn.addEventListener("click", closeAdminModal);
+
+    adminModalBackdrop.addEventListener("click", (e) => {
+      if (e.target === adminModalBackdrop) {
+        closeAdminModal();
+      }
+    });
+
+    adminPwToggle.addEventListener("click", () => {
+      const hidden = adminPasswordInput.type === "password";
+      adminPasswordInput.type = hidden ? "text" : "password";
+      adminPwToggle.textContent = hidden ? "Hide" : "Show";
+    });
+
+    function handleAdminUnlock() {
+      if (adminPasswordInput.value === ADMIN_SECRET) {
+        try {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, "granted");
+        } catch (err) {
+          // Ignore storage errors
+        }
+        window.location.href = "admin.html";
+      } else {
+        adminErrorMsg.textContent = "Incorrect password. Please try again.";
+      }
+    }
+
+    adminUnlockBtn.addEventListener("click", handleAdminUnlock);
+    adminPasswordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleAdminUnlock();
+      }
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/service-worker.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

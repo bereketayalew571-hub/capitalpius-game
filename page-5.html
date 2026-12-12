@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAPITAL PLUS GAME — Deposit (Page 5)</title>
+  <link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#070d1f" />
+  <style>
+    :root {
+      --bg-dark: #070d1f;
+      --card-bg: rgba(15, 23, 42, 0.9);
+      --surface-bg: rgba(30, 41, 59, 0.72);
+      --input-bg: #081022;
+      --card-border: rgba(148, 163, 184, 0.22);
+      --gold: #facc15;
+      --gold-soft: rgba(250, 204, 21, 0.14);
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.15), transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(250, 204, 21, 0.14), transparent 42%),
+        var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100dvh;
+      padding: 20px 14px 44px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 22px;
+    }
+
+    .brand-logo {
+      font-size: clamp(1rem, 2.8vw, 1.32rem);
+      font-weight: 900;
+      letter-spacing: 1.3px;
+      background: linear-gradient(90deg, #fef08a, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .back-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+    }
+
+    .back-link:hover {
+      color: var(--text-main);
+      background: var(--surface-bg);
+      border-color: var(--card-border);
+    }
+
+    .deposit-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 26px 20px;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .page-title {
+      font-size: clamp(1.5rem, 4.2vw, 2.05rem);
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .page-title span {
+      color: var(--gold);
+    }
+
+    .page-sub {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    .receiver-box {
+      background: var(--surface-bg);
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .receiver-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .receiver-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .receiver-detail {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .copy-btn {
+      background: var(--gold-soft);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--gold);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: rgba(250, 204, 21, 0.24);
+    }
+
+    .field-group {
+      margin-bottom: 18px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .number-input,
+    .file-input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .number-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .preview-wrap {
+      display: none;
+      margin-top: 12px;
+      background: var(--surface-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .preview-wrap.open {
+      display: block;
+    }
+
+    .preview-wrap img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.84rem;
+      font-weight: 700;
+      min-height: 20px;
+      margin-bottom: 12px;
+    }
+
+    .deposit-submit-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #171204;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+
+    .deposit-submit-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .processing-box {
+      display: none;
+      margin-top: 20px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 18px 16px;
+    }
+
+    .processing-box.open {
+      display: block;
+    }
+
+    .processing-badge {
+      display: inline-block;
+      background: rgba(250, 204, 21, 0.18);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--gold);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .processing-title {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .processing-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .back-dash-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <div class="brand-logo">CAPITAL PLUS GAME</div>
+      <a href="page-4.html" class="back-link">&larr; Back to Dashboard</a>
+    </header>
+
+    <main class="deposit-card">
+      <h1 class="page-title">DEPOSIT <span>FUNDS</span></h1>
+      <p class="page-sub">
+        Send at least 50 Birr via Telebirr to the account below, then submit your amount and payment receipt photo for admin verification.
+      </p>
+
+      <section class="receiver-box" aria-label="Telebirr Payment Details">
+        <div class="receiver-label">Telebirr Payment Account</div>
+        <div class="receiver-line">
+          <div id="receiverInfoText" class="receiver-detail">0950874265 - Bereket</div>
+          <button type="button" id="copyNumberBtn" class="copy-btn">Copy Number</button>
+        </div>
+        <p class="field-hint">Minimum Deposit: <strong>50 Birr</strong></p>
+      </section>
+
+      <form id="depositForm" novalidate>
+        <div class="field-group">
+          <label for="depositAmountInput">Deposit Amount (Birr — Minimum 50)</label>
+          <input
+            type="number"
+            id="depositAmountInput"
+            class="number-input"
+            min="50"
+            step="any"
+            placeholder="Enter amount (min. 50 Birr)"
+            required
+          />
+          <p class="field-hint">Enter 50 Birr or more.</p>
+        </div>
+
+        <div class="field-group">
+          <label for="receiptPhotoInput">Receipt Photo</label>
+          <input
+            type="file"
+            id="receiptPhotoInput"
+            class="file-input"
+            accept="image/*"
+            required
+          />
+          <p class="field-hint">Upload a clear screenshot or photo of your Telebirr transaction receipt.</p>
+
+          <div id="receiptPreviewWrap" class="preview-wrap">
+            <img id="receiptPreviewImg" alt="Selected receipt preview" />
+          </div>
+        </div>
+
+        <div id="depositErrorMsg" class="error-msg"></div>
+
+        <button type="submit" id="submitDepositBtn" class="deposit-submit-btn">Deposit</button>
+      </form>
+
+      <section id="processingBox" class="processing-box" aria-live="polite">
+        <span class="processing-badge">Processing</span>
+        <div class="processing-title">Your deposit request is under review</div>
+        <p id="processingSummary" class="processing-desc">
+          Admin verification is pending. Once approved, your balance will be updated on your dashboard.
+        </p>
+        <button type="button" id="returnDashboardBtn" class="back-dash-btn">Return to Dashboard</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const USERS_STORAGE_KEY = "capital_plus_users_v1";
+    const CURRENT_USER_KEY = "capital_plus_current_user_v1";
+    const DEPOSITS_KEY = "capital_plus_deposits_v1";
+    const RECEIVER_NUMBER = "0950874265";
+    const RECEIVER_FULL = "0950874265 - Bereket";
+    const MIN_DEPOSIT = 50;
+
+    const copyNumberBtn = document.getElementById("copyNumberBtn");
+    const depositForm = document.getElementById("depositForm");
+    const depositAmountInput = document.getElementById("depositAmountInput");
+    const receiptPhotoInput = document.getElementById("receiptPhotoInput");
+    const receiptPreviewWrap = document.getElementById("receiptPreviewWrap");
+    const receiptPreviewImg = document.getElementById("receiptPreviewImg");
+    const depositErrorMsg = document.getElementById("depositErrorMsg");
+    const processingBox = document.getElementById("processingBox");
+    const processingSummary = document.getElementById("processingSummary");
+    const returnDashboardBtn = document.getElementById("returnDashboardBtn");
+
+    let receiptDataUrl = "";
+    let receiptFileName = "";
+
+    function readJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function writeJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    function getCurrentUser() {
+      const session = readJson(CURRENT_USER_KEY, null);
+      const users = readJson(USERS_STORAGE_KEY, []);
+      if (!session || !Array.isArray(users)) return null;
+      return (
+        users.find(
+          (u) =>
+            u.id === session.id ||
+            String(u.email || "").toLowerCase() === String(session.email || "").toLowerCase()
+        ) || null
+      );
+    }
+
+    const currentUser = getCurrentUser();
+    if (!currentUser) {
+      window.location.href = "page-3.html";
+    }
+
+    copyNumberBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(RECEIVER_NUMBER);
+        } else {
+          const temp = document.createElement("textarea");
+          temp.value = RECEIVER_NUMBER;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+        }
+        copyNumberBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyNumberBtn.textContent = "Copy Number";
+        }, 1600);
+      } catch (err) {
+        copyNumberBtn.textContent = "0950874265";
+      }
+    });
+
+    receiptPhotoInput.addEventListener("change", () => {
+      depositErrorMsg.textContent = "";
+      receiptDataUrl = "";
+      receiptFileName = "";
+
+      const file = receiptPhotoInput.files && receiptPhotoInput.files[0];
+      if (!file) {
+        receiptPreviewWrap.classList.remove("open");
+        return;
+      }
+
+      if (!file.type || !file.type.startsWith("image/")) {
+        depositErrorMsg.textContent = "Please select a valid image file for the receipt.";
+        receiptPhotoInput.value = "";
+        receiptPreviewWrap.classList.remove("open");
+        return;
+      }
+
+      receiptFileName = file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        receiptDataUrl = String(ev.target.result || "");
+        receiptPreviewImg.src = receiptDataUrl;
+        receiptPreviewWrap.classList.add("open");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    depositForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      depositErrorMsg.textContent = "";
+
+      const amountVal = Number(depositAmountInput.value);
+      if (!Number.isFinite(amountVal) || amountVal < MIN_DEPOSIT) {
+        depositErrorMsg.textContent = "Minimum deposit amount is 50 Birr.";
+        return;
+      }
+
+      if (!receiptDataUrl) {
+        depositErrorMsg.textContent = "Please upload your payment receipt photo.";
+        return;
+      }
+
+      const deposits = readJson(DEPOSITS_KEY, []);
+      const newDeposit = {
+        id: "DEP-" + Date.now().toString(36).toUpperCase(),
+        userId: currentUser.id,
+        name: currentUser.name,
+        email: currentUser.email,
+        amount: amountVal,
+        receiver: RECEIVER_FULL,
+        receiptPhoto: receiptDataUrl,
+        receiptName: receiptFileName,
+        status: "Pending",
+        reason: "",
+        createdAt: new Date().toISOString()
+      };
+
+      deposits.push(newDeposit);
+      writeJson(DEPOSITS_KEY, deposits);
+
+      processingSummary.textContent =
+        `Deposit of ${amountVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Birr to ${RECEIVER_FULL} is now Processing (Pending admin approval).`;
+      processingBox.classList.add("open");
+      processingBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    returnDashboardBtn.addEventListener("click", () => {
+      window.location.href = "page-4.html";
+    });
+  </script>
+</body>
+</html>

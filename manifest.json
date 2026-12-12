@@ -1,0 +1,25 @@
+{
+  "id": "/index.html",
+  "name": "CAPITAL PLUS GAME",
+  "short_name": "CAPITAL PLUS",
+  "description": "CAPITAL PLUS GAME web application",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070d1f",
+  "theme_color": "#070d1f",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

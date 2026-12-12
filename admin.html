@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAPITAL PLUS GAME — Admin Console</title>
+  <link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#070d1f" />
+  <style>
+    :root {
+      --bg-dark: #070d1f;
+      --card-bg: rgba(15, 23, 42, 0.92);
+      --surface-bg: rgba(30, 41, 59, 0.72);
+      --card-border: rgba(148, 163, 184, 0.22);
+      --gold: #facc15;
+      --gold-soft: rgba(250, 204, 21, 0.14);
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(250, 204, 21, 0.13), transparent 42%),
+        var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100dvh;
+      padding: 20px 14px 56px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 22px;
+    }
+
+    .brand-logo {
+      font-size: clamp(1rem, 2.8vw, 1.32rem);
+      font-weight: 900;
+      letter-spacing: 1.3px;
+      background: linear-gradient(90deg, #fef08a, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      background: var(--surface-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-main);
+    }
+
+    .admin-header-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .admin-title {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 900;
+    }
+
+    .admin-title span {
+      color: var(--gold);
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: var(--gold-soft);
+      border-color: rgba(250, 204, 21, 0.5);
+      color: var(--gold);
+    }
+
+    .clear-completed-btn {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .clear-completed-btn:hover {
+      background: rgba(239, 68, 68, 0.28);
+      color: #ffffff;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    @media (min-width: 820px) {
+      .two-col-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .section-head h2 {
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+
+    .deposit-title {
+      color: var(--gold);
+    }
+
+    .withdraw-title {
+      color: var(--cyan);
+    }
+
+    .count-chip {
+      background: var(--surface-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .request-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .request-item {
+      background: var(--surface-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 15px;
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .item-name {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .status-tag {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .tag-pending {
+      background: rgba(250, 204, 21, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+    }
+
+    .tag-approved,
+    .tag-sent {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .tag-rejected,
+    .tag-notsent {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .meta-lines {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 12px;
+    }
+
+    .meta-lines strong {
+      color: var(--text-main);
+    }
+
+    .receipt-box {
+      margin-bottom: 12px;
+    }
+
+    .receipt-thumb {
+      width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      background: #060b18;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 6px;
+      cursor: pointer;
+      display: block;
+    }
+
+    .receipt-hint {
+      font-size: 0.74rem;
+      color: var(--cyan);
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 110px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-approve,
+    .btn-sent {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+    }
+
+    .btn-reject,
+    .btn-notsent {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      color: #ffffff;
+    }
+
+    .empty-msg {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      padding: 10px 0;
+    }
+
+    .users-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px 18px;
+    }
+
+    .users-card h2 {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .users-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .user-mini-card {
+      background: var(--surface-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.82rem;
+    }
+
+    .user-mini-card strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .user-mini-bal {
+      color: var(--gold);
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    /* Full Photo Lightbox Modal */
+    .photo-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.9);
+      z-index: 80;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+    }
+
+    .photo-modal.open {
+      display: flex;
+    }
+
+    .photo-modal-inner {
+      position: relative;
+      max-width: 920px;
+      width: 100%;
+      max-height: 90dvh;
+      background: #0b1326;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .photo-modal-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .photo-modal-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .close-photo-btn {
+      background: #1e293b;
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .photo-modal-img {
+      max-width: 100%;
+      max-height: 76dvh;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <div class="brand-logo">CAPITAL PLUS GAME</div>
+      <div class="top-actions">
+        <a href="index.html" class="nav-btn">Page 1</a>
+        <button type="button" id="lockAdminBtn" class="nav-btn">Lock Admin</button>
+      </div>
+    </header>
+
+    <div class="admin-header-box">
+      <h1 class="admin-title">ADMIN <span>CONSOLE</span></h1>
+      <div class="filter-group" role="group" aria-label="Filter Requests">
+        <button type="button" class="filter-btn active" data-filter="all">All</button>
+        <button type="button" class="filter-btn" data-filter="pending">Pending</button>
+        <button type="button" class="filter-btn" data-filter="completed">Completed</button>
+        <button type="button" id="clearCompletedBtn" class="clear-completed-btn">Clear Completed</button>
+      </div>
+    </div>
+
+    <div class="two-col-grid">
+      <!-- SECTION 1: DEPOSITS -->
+      <section class="section-card" aria-label="Deposit Requests">
+        <div class="section-head">
+          <h2 class="deposit-title">Deposit</h2>
+          <span id="depositCountBadge" class="count-chip">0</span>
+        </div>
+        <div id="depositsContainer" class="request-list"></div>
+      </section>
+
+      <!-- SECTION 2: WITHDRAWALS -->
+      <section class="section-card" aria-label="Withdraw Requests">
+        <div class="section-head">
+          <h2 class="withdraw-title">Withdraw</h2>
+          <span id="withdrawCountBadge" class="count-chip">0</span>
+        </div>
+        <div id="withdrawalsContainer" class="request-list"></div>
+      </section>
+    </div>
+
+    <!-- USERS SUMMARY -->
+    <section class="users-card" aria-label="Registered Users Summary">
+      <h2>Registered Accounts Summary</h2>
+      <div id="usersSummaryGrid" class="users-grid"></div>
+    </section>
+  </div>
+
+  <!-- Full Screen Receipt Photo Viewer -->
+  <div id="photoModal" class="photo-modal" role="dialog" aria-modal="true" aria-label="Full Receipt View">
+    <div class="photo-modal-inner">
+      <div class="photo-modal-top">
+        <span id="photoModalTitle" class="photo-modal-title">Receipt Photo</span>
+        <button type="button" id="closePhotoModalBtn" class="close-photo-btn">Close (Esc)</button>
+      </div>
+      <img id="photoModalImg" class="photo-modal-img" alt="Full size receipt" />
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_SESSION_KEY = "capital_plus_admin_auth";
+    const USERS_STORAGE_KEY = "capital_plus_users_v1";
+    const DEPOSITS_KEY = "capital_plus_deposits_v1";
+    const WITHDRAWALS_KEY = "capital_plus_withdrawals_v1";
+    const CONGRATS_NOTICE_KEY = "capital_plus_congrats_notice_v1";
+
+    // Require unlock from Page 1 modal
+    try {
+      if (sessionStorage.getItem(ADMIN_SESSION_KEY) !== "granted") {
+        window.location.href = "index.html";
+      }
+    } catch (err) {
+      window.location.href = "index.html";
+    }
+
+    let currentFilter = "all";
+
+    const depositsContainer = document.getElementById("depositsContainer");
+    const withdrawalsContainer = document.getElementById("withdrawalsContainer");
+    const depositCountBadge = document.getElementById("depositCountBadge");
+    const withdrawCountBadge = document.getElementById("withdrawCountBadge");
+    const usersSummaryGrid = document.getElementById("usersSummaryGrid");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const clearCompletedBtn = document.getElementById("clearCompletedBtn");
+
+    const photoModal = document.getElementById("photoModal");
+    const photoModalImg = document.getElementById("photoModalImg");
+    const photoModalTitle = document.getElementById("photoModalTitle");
+    const closePhotoModalBtn = document.getElementById("closePhotoModalBtn");
+    const lockAdminBtn = document.getElementById("lockAdminBtn");
+
+    function readJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    function writeJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    function formatBirr(num) {
+      return (Number(num) || 0).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function openFullPhoto(src, titleText) {
+      if (!src) return;
+      photoModalImg.src = src;
+      photoModalTitle.textContent = titleText || "Receipt Photo";
+      photoModal.classList.add("open");
+    }
+
+    function closeFullPhoto() {
+      photoModal.classList.remove("open");
+      photoModalImg.src = "";
+    }
+
+    closePhotoModalBtn.addEventListener("click", closeFullPhoto);
+    photoModal.addEventListener("click", (e) => {
+      if (e.target === photoModal) {
+        closeFullPhoto();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && photoModal.classList.contains("open")) {
+        closeFullPhoto();
+      }
+    });
+
+    lockAdminBtn.addEventListener("click", () => {
+      try {
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      } catch (err) {
+        // Ignore storage errors
+      }
+      window.location.href = "index.html";
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter || "all";
+        renderAll();
+      });
+    });
+
+    function clearCompletedRequests() {
+      const deposits = readJson(DEPOSITS_KEY, []);
+      const withdrawals = readJson(WITHDRAWALS_KEY, []);
+
+      const remainingDeposits = deposits.filter((d) => String(d.status || "Pending") === "Pending");
+      const remainingWithdrawals = withdrawals.filter((w) => String(w.status || "Pending") === "Pending");
+
+      const clearedDepositsCount = deposits.length - remainingDeposits.length;
+      const clearedWithdrawalsCount = withdrawals.length - remainingWithdrawals.length;
+
+      if (clearedDepositsCount === 0 && clearedWithdrawalsCount === 0) {
+        alert("No completed requests to clear. Pending items remain untouched.");
+        return;
+      }
+
+      const confirmed = confirm(
+        `Clear ${clearedDepositsCount} completed deposit(s) and ${clearedWithdrawalsCount} completed withdrawal(s)? Pending requests will stay.`
+      );
+      if (!confirmed) return;
+
+      writeJson(DEPOSITS_KEY, remainingDeposits);
+      writeJson(WITHDRAWALS_KEY, remainingWithdrawals);
+      renderAll();
+    }
+
+    clearCompletedBtn.addEventListener("click", clearCompletedRequests);
+
+    function adjustUserBalance(userId, email, delta) {
+      const users = readJson(USERS_STORAGE_KEY, []);
+      const idx = users.findIndex(
+        (u) =>
+          (userId && u.id === userId) ||
+          (email && String(u.email || "").toLowerCase() === String(email).toLowerCase())
+      );
+      if (idx === -1) return null;
+      const currentBal = Math.max(0, Number(users[idx].balance) || 0);
+      const nextBal = Math.max(0, currentBal + Number(delta || 0));
+      users[idx].balance = nextBal;
+      writeJson(USERS_STORAGE_KEY, users);
+      return users[idx];
+    }
+
+    function pushCongratsNotice(user, amount) {
+      const notices = readJson(CONGRATS_NOTICE_KEY, []);
+      notices.push({
+        userId: user ? user.id : "",
+        email: user ? user.email : "",
+        amount: amount,
+        message: `Congratulation! Your deposit of ${formatBirr(amount)} Birr has been approved and added to your balance.`,
+        seen: false,
+        createdAt: new Date().toISOString()
+      });
+      writeJson(CONGRATS_NOTICE_KEY, notices);
+    }
+
+    function handleApproveDeposit(depositId) {
+      const deposits = readJson(DEPOSITS_KEY, []);
+      const item = deposits.find((d) => d.id === depositId);
+      if (!item || item.status !== "Pending") return;
+
+      item.status = "Approved";
+      item.processedAt = new Date().toISOString();
+      writeJson(DEPOSITS_KEY, deposits);
+
+      const updatedUser = adjustUserBalance(item.userId, item.email, Number(item.amount) || 0);
+      pushCongratsNotice(updatedUser || { id: item.userId, email: item.email }, item.amount);
+      renderAll();
+    }
+
+    function handleRejectDeposit(depositId) {
+      const deposits = readJson(DEPOSITS_KEY, []);
+      const item = deposits.find((d) => d.id === depositId);
+      if (!item || item.status !== "Pending") return;
+
+      item.status = "Rejected";
+      item.processedAt = new Date().toISOString();
+      writeJson(DEPOSITS_KEY, deposits);
+      renderAll();
+    }
+
+    function handleSentWithdraw(withdrawId) {
+      const withdrawals = readJson(WITHDRAWALS_KEY, []);
+      const item = withdrawals.find((w) => w.id === withdrawId);
+      if (!item || item.status !== "Pending") return;
+
+      const amt = Number(item.amount) || 0;
+      const updatedUser = adjustUserBalance(item.userId, item.email, -amt);
+      item.status = "Sent";
+      item.balanceAfterSent = updatedUser ? updatedUser.balance : Math.max(0, (Number(item.currentBalanceAtRequest) || 0) - amt);
+      item.processedAt = new Date().toISOString();
+      writeJson(WITHDRAWALS_KEY, withdrawals);
+      renderAll();
+    }
+
+    function handleNotSentWithdraw(withdrawId) {
+      const withdrawals = readJson(WITHDRAWALS_KEY, []);
+      const item = withdrawals.find((w) => w.id === withdrawId);
+      if (!item || item.status !== "Pending") return;
+
+      item.status = "Not Sent";
+      item.processedAt = new Date().toISOString();
+      writeJson(WITHDRAWALS_KEY, withdrawals);
+      renderAll();
+    }
+
+    function matchesFilter(statusStr) {
+      const st = String(statusStr || "Pending");
+      if (currentFilter === "pending") return st === "Pending";
+      if (currentFilter === "completed") return st !== "Pending";
+      return true;
+    }
+
+    function renderDeposits() {
+      const deposits = readJson(DEPOSITS_KEY, []).filter((d) => matchesFilter(d.status));
+      depositCountBadge.textContent = String(deposits.length);
+      depositsContainer.innerHTML = "";
+
+      if (deposits.length === 0) {
+        depositsContainer.innerHTML = `<div class="empty-msg">No deposit requests in this view.</div>`;
+        return;
+      }
+
+      deposits.slice().reverse().forEach((d) => {
+        const card = document.createElement("div");
+        card.className = "request-item";
+
+        const st = String(d.status || "Pending");
+        let tagClass = "tag-pending";
+        if (st === "Approved") tagClass = "tag-approved";
+        if (st === "Rejected") tagClass = "tag-rejected";
+
+        const topDiv = document.createElement("div");
+        topDiv.className = "item-top";
+        topDiv.innerHTML = `
+          <span class="item-name">${d.name || "Player"}</span>
+          <span class="status-tag ${tagClass}">${st}</span>
+        `;
+
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "meta-lines";
+        metaDiv.innerHTML = `
+          <div><strong>Email:</strong> ${d.email || "-"}</div>
+          <div><strong>Amount:</strong> ${formatBirr(d.amount)} Birr</div>
+          <div><strong>Receiver:</strong> ${d.receiver || "0950874265 - Bereket"}</div>
+          <div><strong>Date:</strong> ${d.createdAt ? new Date(d.createdAt).toLocaleString() : "-"}</div>
+        `;
+
+        card.appendChild(topDiv);
+        card.appendChild(metaDiv);
+
+        if (d.receiptPhoto) {
+          const receiptBox = document.createElement("div");
+          receiptBox.className = "receipt-box";
+
+          const img = document.createElement("img");
+          img.className = "receipt-thumb";
+          img.src = d.receiptPhoto;
+          img.alt = "Receipt photo for " + (d.name || "user");
+          img.addEventListener("click", () => {
+            openFullPhoto(d.receiptPhoto, `Receipt — ${d.name || "Player"} (${formatBirr(d.amount)} Birr)`);
+          });
+
+          const hint = document.createElement("div");
+          hint.className = "receipt-hint";
+          hint.textContent = "Click photo to view full screen";
+
+          receiptBox.appendChild(img);
+          receiptBox.appendChild(hint);
+          card.appendChild(receiptBox);
+        }
+
+        if (st === "Pending") {
+          const btnRow = document.createElement("div");
+          btnRow.className = "btn-row";
+
+          const approveBtn = document.createElement("button");
+          approveBtn.type = "button";
+          approveBtn.className = "action-btn btn-approve";
+          approveBtn.textContent = "Approve";
+          approveBtn.addEventListener("click", () => handleApproveDeposit(d.id));
+
+          const rejectBtn = document.createElement("button");
+          rejectBtn.type = "button";
+          rejectBtn.className = "action-btn btn-reject";
+          rejectBtn.textContent = "Reject";
+          rejectBtn.addEventListener("click", () => handleRejectDeposit(d.id));
+
+          btnRow.appendChild(approveBtn);
+          btnRow.appendChild(rejectBtn);
+          card.appendChild(btnRow);
+        }
+
+        depositsContainer.appendChild(card);
+      });
+    }
+
+    function renderWithdrawals() {
+      const users = readJson(USERS_STORAGE_KEY, []);
+      const withdrawals = readJson(WITHDRAWALS_KEY, []).filter((w) => matchesFilter(w.status));
+      withdrawCountBadge.textContent = String(withdrawals.length);
+      withdrawalsContainer.innerHTML = "";
+
+      if (withdrawals.length === 0) {
+        withdrawalsContainer.innerHTML = `<div class="empty-msg">No withdrawal requests in this view.</div>`;
+        return;
+      }
+
+      withdrawals.slice().reverse().forEach((w) => {
+        const matchedUser = users.find(
+          (u) =>
+            (w.userId && u.id === w.userId) ||
+            (w.email && String(u.email || "").toLowerCase() === String(w.email).toLowerCase())
+        );
+        const liveBal = matchedUser ? Number(matchedUser.balance) || 0 : Number(w.currentBalanceAtRequest) || 0;
+
+        const card = document.createElement("div");
+        card.className = "request-item";
+
+        const st = String(w.status || "Pending");
+        let tagClass = "tag-pending";
+        if (st === "Sent") tagClass = "tag-sent";
+        if (st === "Not Sent") tagClass = "tag-notsent";
+
+        const topDiv = document.createElement("div");
+        topDiv.className = "item-top";
+        topDiv.innerHTML = `
+          <span class="item-name">${w.name || "Player"}</span>
+          <span class="status-tag ${tagClass}">${st}</span>
+        `;
+
+        const metaDiv = document.createElement("div");
+        metaDiv.className = "meta-lines";
+        metaDiv.innerHTML = `
+          <div><strong>Telebirr Wallet Name:</strong> ${w.walletName || "-"}</div>
+          <div><strong>Telebirr Wallet Number:</strong> ${w.walletNumber || "-"}</div>
+          <div><strong>Withdraw Amount:</strong> ${formatBirr(w.amount)} Birr</div>
+          <div><strong>Current Balance:</strong> ${formatBirr(liveBal)} Birr</div>
+          <div><strong>Date:</strong> ${w.createdAt ? new Date(w.createdAt).toLocaleString() : "-"}</div>
+        `;
+
+        card.appendChild(topDiv);
+        card.appendChild(metaDiv);
+
+        if (st === "Pending") {
+          const btnRow = document.createElement("div");
+          btnRow.className = "btn-row";
+
+          const sentBtn = document.createElement("button");
+          sentBtn.type = "button";
+          sentBtn.className = "action-btn btn-sent";
+          sentBtn.textContent = "Sent";
+          sentBtn.addEventListener("click", () => handleSentWithdraw(w.id));
+
+          const notSentBtn = document.createElement("button");
+          notSentBtn.type = "button";
+          notSentBtn.className = "action-btn btn-notsent";
+          notSentBtn.textContent = "Not Sent";
+          notSentBtn.addEventListener("click", () => handleNotSentWithdraw(w.id));
+
+          btnRow.appendChild(sentBtn);
+          btnRow.appendChild(notSentBtn);
+          card.appendChild(btnRow);
+        }
+
+        withdrawalsContainer.appendChild(card);
+      });
+    }
+
+    function renderUsersSummary() {
+      const users = readJson(USERS_STORAGE_KEY, []);
+      usersSummaryGrid.innerHTML = "";
+
+      if (users.length === 0) {
+        usersSummaryGrid.innerHTML = `<div class="empty-msg">No registered accounts yet.</div>`;
+        return;
+      }
+
+      users.forEach((u) => {
+        const box = document.createElement("div");
+        box.className = "user-mini-card";
+        box.innerHTML = `
+          <strong>${u.name || "Player"}</strong>
+          <div>${u.email || "-"}</div>
+          <div>Code: ${u.uniqueCode || "-"}</div>
+          <div class="user-mini-bal">Balance: ${formatBirr(u.balance)} Birr</div>
+        `;
+        usersSummaryGrid.appendChild(box);
+      });
+    }
+
+    function renderAll() {
+      renderDeposits();
+      renderWithdrawals();
+      renderUsersSummary();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

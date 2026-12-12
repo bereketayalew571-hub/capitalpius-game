@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CAPITAL PLUS GAME — Page 2</title>
+  <link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#070d1f" />
+  <style>
+    :root {
+      --bg-dark: #070d1f;
+      --card-bg: rgba(15, 23, 42, 0.88);
+      --surface-bg: rgba(30, 41, 59, 0.72);
+      --card-border: rgba(148, 163, 184, 0.22);
+      --gold: #facc15;
+      --gold-soft: rgba(250, 204, 21, 0.14);
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.15), transparent 40%),
+        radial-gradient(circle at 80% 20%, rgba(250, 204, 21, 0.14), transparent 42%),
+        var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100dvh;
+      padding: 20px 14px 44px;
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 24px;
+    }
+
+    .brand-logo {
+      font-size: clamp(1.05rem, 3vw, 1.38rem);
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      background: linear-gradient(90deg, #fef08a, #facc15, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .back-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .back-link:hover {
+      color: var(--text-main);
+      background: var(--surface-bg);
+      border-color: var(--card-border);
+    }
+
+    .hub-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 28px 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.42);
+    }
+
+    .cp-badge-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .cp-badge {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #1e293b, #091124);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--gold);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .page-title {
+      text-align: center;
+      font-size: clamp(1.6rem, 4.5vw, 2.3rem);
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .page-title span {
+      color: var(--gold);
+    }
+
+    .page-sub {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      max-width: 540px;
+      margin: 0 auto 24px;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (min-width: 580px) {
+      .action-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .action-box {
+      background: var(--surface-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-signin {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+    }
+
+    .btn-story {
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #171204;
+    }
+
+    .action-desc {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .story-section {
+      display: none;
+      margin-top: 22px;
+      background: var(--surface-bg);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 18px;
+      padding: 20px 18px;
+    }
+
+    .story-section.open {
+      display: block;
+    }
+
+    .story-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .story-top h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .hide-btn {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hide-btn:hover {
+      color: var(--text-main);
+    }
+
+    .story-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .story-points strong {
+      color: var(--text-main);
+    }
+
+    .story-next-wrap {
+      margin-top: 18px;
+    }
+
+    .btn-continue {
+      width: 100%;
+      background: var(--gold-soft);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: var(--gold);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-continue:hover {
+      background: rgba(250, 204, 21, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <div class="brand-logo">CAPITAL PLUS GAME</div>
+      <a href="index.html" class="back-link">&larr; Back to Page 1</a>
+    </header>
+
+    <main class="hub-card">
+      <div class="cp-badge-wrap">
+        <div class="cp-badge">CP</div>
+      </div>
+
+      <h1 class="page-title">CAPITAL <span>PLUS</span> GAME</h1>
+      <p class="page-sub">
+        Sign in to your account or explore our brand story and vision before entering the account and gameplay flow.
+      </p>
+
+      <div class="action-grid">
+        <div class="action-box">
+          <button type="button" id="signInActionBtn" class="action-btn btn-signin">Sign In</button>
+          <p class="action-desc">Go to Sign In or Create Account on the next page, or continue directly if already signed in.</p>
+        </div>
+
+        <div class="action-box">
+          <button type="button" id="brandStoryActionBtn" class="action-btn btn-story">Brand Story and Vision</button>
+          <p class="action-desc">Read how the brand works, how you play, and how deposits &amp; withdrawals run.</p>
+        </div>
+      </div>
+
+      <div class="pill-bar">
+        <span class="pill">Sky Surge 3D</span>
+        <span class="pill">Telebirr Deposits</span>
+        <span class="pill">Verified Withdrawals</span>
+      </div>
+
+      <section id="storySection" class="story-section" aria-label="Brand Story and Vision">
+        <div class="story-top">
+          <h2>Brand Story &amp; Vision</h2>
+          <button type="button" id="hideStoryBtn" class="hide-btn">Hide</button>
+        </div>
+        <ul class="story-points">
+          <li>
+            <strong>Our Brand &amp; Vision:</strong> CAPITAL PLUS GAME brings together fast 3D round action, clear balance management, and a straightforward user journey.
+          </li>
+          <li>
+            <strong>How Gameplay Works:</strong> Once your balance is funded and approved, you enter the 3D round, track the rising multiplier, and cash out before the round ends.
+          </li>
+          <li>
+            <strong>How Deposits &amp; Withdrawals Work:</strong> Deposits start from a minimum of 50 Birr via Telebirr with a receipt upload for admin verification, while withdrawals go to admin review and deduct from your balance once sent.
+          </li>
+        </ul>
+        <div class="story-next-wrap">
+          <button type="button" id="storyContinueBtn" class="btn-continue">Continue to Sign In / Create Account</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const USERS_STORAGE_KEY = "capital_plus_users_v1";
+    const CURRENT_USER_KEY = "capital_plus_current_user_v1";
+    const P3_TAB_KEY = "capital_plus_p3_tab";
+
+    const signInActionBtn = document.getElementById("signInActionBtn");
+    const brandStoryActionBtn = document.getElementById("brandStoryActionBtn");
+    const hideStoryBtn = document.getElementById("hideStoryBtn");
+    const storyContinueBtn = document.getElementById("storyContinueBtn");
+    const storySection = document.getElementById("storySection");
+
+    function hasValidSession() {
+      try {
+        const rawSession = localStorage.getItem(CURRENT_USER_KEY);
+        if (!rawSession) return false;
+        const session = JSON.parse(rawSession);
+        const rawUsers = localStorage.getItem(USERS_STORAGE_KEY);
+        const users = rawUsers ? JSON.parse(rawUsers) : [];
+        if (!session || !Array.isArray(users)) return false;
+        return users.some(
+          (u) =>
+            (session.id && u.id === session.id) ||
+            (session.email && String(u.email || "").toLowerCase() === String(session.email).toLowerCase())
+        );
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function openPage3(mode) {
+      try {
+        localStorage.setItem(P3_TAB_KEY, mode);
+      } catch (err) {
+        // Ignore storage errors
+      }
+      window.location.href = "page-3.html";
+    }
+
+    signInActionBtn.addEventListener("click", () => {
+      if (hasValidSession()) {
+        window.location.href = "page-4.html";
+      } else {
+        openPage3("signin");
+      }
+    });
+
+    brandStoryActionBtn.addEventListener("click", () => {
+      try {
+        localStorage.setItem(P3_TAB_KEY, "signup");
+      } catch (err) {
+        // Ignore storage errors
+      }
+      storySection.classList.add("open");
+      storySection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    hideStoryBtn.addEventListener("click", () => {
+      storySection.classList.remove("open");
+    });
+
+    storyContinueBtn.addEventListener("click", () => {
+      if (hasValidSession()) {
+        window.location.href = "page-4.html";
+      } else {
+        openPage3("signup");
+      }
+    });
+  </script>
+</body>
+</html>
