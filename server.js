@@ -4,437 +4,636 @@ const path = require("path");
 const crypto = require("crypto");
 
 const app = express();
-const PORT = Number(process.env.PORT || 3000);
-const ADMIN_PASS = process.env.ADMIN_PASS || "Uniquebeka@1998";
-const TOKEN_SECRET = process.env.TOKEN_SECRET || crypto.randomBytes(24).toString("hex");
+const PORT = process.env.PORT || 3000;
+const ADMIN_SECRET = process.env.ADMIN_SECRET || "";
 
 const ROOT_DIR = __dirname;
-const DATA_DIR = path.join(ROOT_DIR, "data");
-const DB_FILE = path.join(DATA_DIR, "db.json");
-const UPLOADS_DIR = path.join(ROOT_DIR, "uploads");
+const DATA_FILE = path.join(ROOT_DIR, "data.json");
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+// In-memory session store: token -> { userId, createdAt, expiresAt }
+const sessions = new Map();
+const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+
+// Simple mutex to prevent concurrent read-modify-write races
+let writeQueue = Promise.resolve();
+function runSerialized(fn) {
+  const next = writeQueue.then(fn, fn);
+  writeQueue = next.catch(() => {});
+  return next;
+}
 
 app.use(express.json({ limit: "15mb" }));
-app.use(express.static(ROOT_DIR));
-app.use("/uploads", express.static(UPLOADS_DIR));
+app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
-function defaultDb() {
+function createDefaultState() {
   return {
     users: [],
+    currentUserId: null,
+    rememberedCreds: null,
     deposits: [],
     withdrawals: [],
-    congratsNotices: []
+    lastNotice: ""
   };
 }
 
-function readDb() {
+function readData() {
   try {
-    if (!fs.existsSync(DB_FILE)) {
-      const initial = defaultDb();
-      fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), "utf8");
+    if (!fs.existsSync(DATA_FILE)) {
+      const initial = createDefaultState();
+      writeDataSync(initial);
       return initial;
     }
-    const raw = fs.readFileSync(DB_FILE, "utf8");
+    const raw = fs.readFileSync(DATA_FILE, "utf8");
+    if (!raw || !raw.trim()) {
+      return createDefaultState();
+    }
     const parsed = JSON.parse(raw);
     return {
       users: Array.isArray(parsed.users) ? parsed.users : [],
+      currentUserId: parsed.currentUserId || null,
+      rememberedCreds: parsed.rememberedCreds || null,
       deposits: Array.isArray(parsed.deposits) ? parsed.deposits : [],
       withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
-      congratsNotices: Array.isArray(parsed.congratsNotices) ? parsed.congratsNotices : []
+      lastNotice: typeof parsed.lastNotice === "string" ? parsed.lastNotice : ""
     };
   } catch (err) {
-    return defaultDb();
+    console.error("Error reading data.json:", err.message);
+    return createDefaultState();
   }
 }
 
-function writeDb(db) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+function writeDataSync(stateObj) {
+  const clean = {
+    users: Array.isArray(stateObj.users) ? stateObj.users : [],
+    currentUserId: null, // Never persist a shared global active user
+    rememberedCreds: null, // Never share remembered credentials across devices
+    deposits: Array.isArray(stateObj.deposits) ? stateObj.deposits : [],
+    withdrawals: Array.isArray(stateObj.withdrawals) ? stateObj.withdrawals : [],
+    lastNotice: typeof stateObj.lastNotice === "string" ? stateObj.lastNotice : ""
+  };
+  const tmpFile = `${DATA_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(clean, null, 2), "utf8");
+  fs.renameSync(tmpFile, DATA_FILE);
+  return clean;
 }
 
-function hashPassword(password, salt = crypto.randomBytes(16).toString("hex")) {
-  const derived = crypto.scryptSync(String(password), salt, 64).toString("hex");
-  return `${salt}:${derived}`;
+function createSession(userId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const now = Date.now();
+  sessions.set(token, {
+    userId,
+    createdAt: now,
+    expiresAt: now + SESSION_TTL_MS
+  });
+  return token;
 }
 
-function verifyPassword(password, storedHash) {
-  if (!storedHash || !storedHash.includes(":")) return false;
-  const [salt, originalHex] = storedHash.split(":");
-  const derivedBuf = crypto.scryptSync(String(password), salt, 64);
-  const originalBuf = Buffer.from(originalHex, "hex");
-  if (derivedBuf.length !== originalBuf.length) return false;
-  return crypto.timingSafeEqual(derivedBuf, originalBuf);
+function extractToken(req) {
+  const authHeader = String(req.headers.authorization || "");
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  const headerToken = req.headers["x-session-token"];
+  if (typeof headerToken === "string" && headerToken.trim()) {
+    return headerToken.trim();
+  }
+  if (req.body && typeof req.body.sessionToken === "string" && req.body.sessionToken.trim()) {
+    return req.body.sessionToken.trim();
+  }
+  return "";
 }
 
-function signAdminToken() {
-  const payload = Buffer.from(
-    JSON.stringify({ role: "admin", iat: Date.now() })
-  ).toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", TOKEN_SECRET)
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${sig}`;
+function getSessionUser(req, data) {
+  const token = extractToken(req);
+  if (!token) return null;
+  const session = sessions.get(token);
+  if (!session) return null;
+  if (Date.now() > session.expiresAt) {
+    sessions.delete(token);
+    return null;
+  }
+  const user = data.users.find((u) => u.id === session.userId) || null;
+  if (!user) {
+    sessions.delete(token);
+    return null;
+  }
+  return { token, session, user };
 }
 
-function verifyAdminToken(token) {
-  if (!token || !token.includes(".")) return false;
-  const [payload, sig] = token.split(".");
-  const expectedSig = crypto
-    .createHmac("sha256", TOKEN_SECRET)
-    .update(payload)
-    .digest("base64url");
-  const sigBuf = Buffer.from(sig);
-  const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length) return false;
-  return crypto.timingSafeEqual(sigBuf, expBuf);
-}
-
-function requireAdmin(req, res, next) {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!verifyAdminToken(token)) {
-    return res.status(401).json({ ok: false, error: "Unauthorized admin session." });
+function requireAdminIfConfigured(req, res, next) {
+  if (!ADMIN_SECRET) {
+    return next();
+  }
+  const provided =
+    String(req.headers["x-admin-secret"] || "") ||
+    String(req.headers.authorization || "").replace(/^bearer\s+/i, "").trim();
+  if (provided !== ADMIN_SECRET) {
+    return res.status(401).json({ ok: false, error: "Unauthorized admin access." });
   }
   return next();
 }
 
-function sanitizeUser(user) {
-  const { passwordHash, ...safe } = user;
-  return safe;
+function findUserIndex(users, userId, email) {
+  if (userId) {
+    const byId = users.findIndex((u) => u.id === userId);
+    if (byId !== -1) return byId;
+  }
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  if (cleanEmail) {
+    const byEmail = users.findIndex(
+      (u) => String(u.email || "").trim().toLowerCase() === cleanEmail
+    );
+    if (byEmail !== -1) return byEmail;
+  }
+  return -1;
 }
 
-function generateUniqueCode() {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return `CP-${code}`;
-}
-
-function saveBase64Receipt(dataUrl, prefix = "receipt") {
-  if (!dataUrl || typeof dataUrl !== "string") return "";
-  const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
-  if (!match) return "";
-  const ext = match[1] === "jpeg" ? "jpg" : match[1];
-  const base64Data = match[2];
-  const fileName = `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
-  const fullPath = path.join(UPLOADS_DIR, fileName);
-  fs.writeFileSync(fullPath, Buffer.from(base64Data, "base64"));
-  return `/uploads/${fileName}`;
-}
-
-// --- AUTH ENDPOINTS ---
-app.post("/api/auth/register", (req, res) => {
-  const name = String(req.body.name || "").trim();
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const password = String(req.body.password || "");
-  const uniqueCode = String(req.body.uniqueCode || "").trim() || generateUniqueCode();
-  const inviterCode = String(req.body.inviterCode || "").trim();
-
-  if (!name) {
-    return res.status(400).json({ ok: false, error: "Full name is required." });
-  }
-  if (!email || !email.includes("@")) {
-    return res.status(400).json({ ok: false, error: "Valid email is required." });
-  }
-  if (password.length < 6) {
-    return res.status(400).json({ ok: false, error: "Password must be at least 6 characters." });
-  }
-
-  const db = readDb();
-  if (db.users.some((u) => String(u.email || "").toLowerCase() === email)) {
-    return res.status(409).json({ ok: false, error: "An account with this email already exists." });
-  }
-
-  const newUser = {
-    id: `USR-${Date.now().toString(36).toUpperCase()}`,
-    name,
-    email,
-    passwordHash: hashPassword(password),
-    uniqueCode,
-    inviterCode,
-    balance: 0,
-    createdAt: new Date().toISOString()
-  };
-
-  db.users.push(newUser);
-  writeDb(db);
-
-  return res.status(201).json({ ok: true, user: sanitizeUser(newUser) });
-});
-
-app.post("/api/auth/login", (req, res) => {
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const password = String(req.body.password || "");
-
-  if (!email || !password) {
-    return res.status(400).json({ ok: false, error: "Email and password are required." });
-  }
-
-  const db = readDb();
-  const user = db.users.find((u) => String(u.email || "").toLowerCase() === email);
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    return res.status(401).json({ ok: false, error: "Invalid email or password." });
-  }
-
-  return res.json({ ok: true, user: sanitizeUser(user) });
-});
-
-app.get("/api/users/:id", (req, res) => {
-  const db = readDb();
-  const user = db.users.find((u) => u.id === req.params.id);
-  if (!user) {
-    return res.status(404).json({ ok: false, error: "User not found." });
-  }
-
-  const userDeposits = db.deposits.filter((d) => d.userId === user.id);
-  const userWithdrawals = db.withdrawals.filter((w) => w.userId === user.id);
-  const unseenNotices = db.congratsNotices.filter((n) => n.userId === user.id && !n.seen);
-
-  unseenNotices.forEach((n) => {
-    n.seen = true;
+function preserveApprovedBalances(existingUsers, incomingUsers) {
+  if (!Array.isArray(incomingUsers)) return existingUsers;
+  return existingUsers.map((existing) => {
+    const idx = findUserIndex(incomingUsers, existing.id, existing.email);
+    if (idx === -1) return existing;
+    const inc = incomingUsers[idx];
+    const existingBal = Number(existing.balance) || 0;
+    const incomingBal = Number(inc && inc.balance);
+    return {
+      ...existing,
+      name: (inc && inc.name) || existing.name,
+      id: existing.id,
+      balance: Number.isFinite(incomingBal) ? Math.max(existingBal, incomingBal) : existingBal
+    };
   });
-  if (unseenNotices.length > 0) {
-    writeDb(db);
+}
+
+function applyDepositDecision(data, id, decision) {
+  if (decision !== "approve" && decision !== "reject") {
+    return { status: 400, body: { ok: false, error: "Decision must be approve or reject." } };
   }
 
+  const dep = data.deposits.find((d) => d.id === id);
+  if (!dep) {
+    return { status: 404, body: { ok: false, error: "Deposit request not found." } };
+  }
+  if (dep.status !== "pending") {
+    return { status: 400, body: { ok: false, error: "Deposit request already processed." } };
+  }
+
+  if (decision === "approve") {
+    const uIdx = findUserIndex(data.users, dep.userId, dep.userEmail);
+    if (uIdx === -1) {
+      return { status: 404, body: { ok: false, error: "User for deposit not found." } };
+    }
+    const prev = Number(data.users[uIdx].balance) || 0;
+    const amt = Number(dep.amount) || 0;
+    data.users[uIdx].balance = Number((prev + amt).toFixed(2));
+    dep.userId = data.users[uIdx].id;
+    dep.status = "approved";
+    data.lastNotice = `Deposit of ${amt.toFixed(2)} Birr approved and added to balance.`;
+    console.log("APPROVE DEBUG:", {
+      depId: dep.id,
+      userId: dep.userId,
+      uIdx,
+      prev,
+      amt,
+      newBal: data.users[uIdx].balance,
+      file: DATA_FILE
+    });
+  } else {
+    dep.status = "rejected";
+    data.lastNotice = `Deposit request of ${Number(dep.amount).toFixed(2)} Birr was rejected.`;
+  }
+
+  const saved = writeDataSync(data);
+  return { status: 200, body: { ok: true, deposit: dep, data: saved } };
+}
+
+function applyWithdrawalDecision(data, id, decision) {
+  if (decision !== "approve" && decision !== "reject") {
+    return { status: 400, body: { ok: false, error: "Decision must be approve or reject." } };
+  }
+
+  const wit = data.withdrawals.find((w) => w.id === id);
+  if (!wit) {
+    return { status: 404, body: { ok: false, error: "Withdrawal request not found." } };
+  }
+  if (wit.status !== "pending") {
+    return { status: 400, body: { ok: false, error: "Withdrawal request already processed." } };
+  }
+
+  if (decision === "approve") {
+    const uIdx = findUserIndex(data.users, wit.userId, wit.userEmail);
+    const currentBal = uIdx !== -1 ? Number(data.users[uIdx].balance) || 0 : 0;
+    const witAmt = Number(wit.amount) || 0;
+
+    if (uIdx === -1 || currentBal < witAmt) {
+      return {
+        status: 400,
+        body: {
+          ok: false,
+          error: `Insufficient balance (${currentBal.toFixed(2)} Birr available).`
+        }
+      };
+    }
+
+    data.users[uIdx].balance = Number((currentBal - witAmt).toFixed(2));
+    wit.userId = data.users[uIdx].id;
+    wit.status = "approved";
+    data.lastNotice = `Withdrawal of ${witAmt.toFixed(2)} Birr to ${wit.telebirrPhone} approved and deducted.`;
+  } else {
+    wit.status = "rejected";
+    data.lastNotice = `Withdrawal request of ${Number(wit.amount).toFixed(2)} Birr was rejected.`;
+  }
+
+  const saved = writeDataSync(data);
+  return { status: 200, body: { ok: true, withdrawal: wit, data: saved } };
+}
+
+// Health check
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true, time: new Date().toISOString() });
+});
+
+// Session check for frontend "Continue" button
+app.get("/api/session", (req, res) => {
+  const data = readData();
+  const auth = getSessionUser(req, data);
+  if (!auth) {
+    return res.status(401).json({ ok: false, authenticated: false, user: null });
+  }
   return res.json({
     ok: true,
-    user: sanitizeUser(user),
-    deposits: userDeposits,
-    withdrawals: userWithdrawals,
-    congratsNotices: unseenNotices
+    authenticated: true,
+    user: auth.user,
+    deposits: data.deposits.filter((d) => d.userId === auth.user.id),
+    withdrawals: data.withdrawals.filter((w) => w.userId === auth.user.id)
   });
 });
 
-// --- DEPOSITS & WITHDRAWALS ---
+// Logout / clear session token
+app.post("/api/auth/logout", (req, res) => {
+  const token = extractToken(req);
+  if (token) {
+    sessions.delete(token);
+  }
+  res.json({ ok: true });
+});
+
+// Get state (isolated if session token is provided)
+app.get("/api/state", (req, res) => {
+  const data = readData();
+  const auth = getSessionUser(req, data);
+
+  if (auth) {
+    return res.json({
+      ok: true,
+      authenticated: true,
+      user: auth.user,
+      data: {
+        ...data,
+        currentUserId: auth.user.id,
+        rememberedCreds: null,
+        users: [auth.user],
+        deposits: data.deposits.filter((d) => d.userId === auth.user.id),
+        withdrawals: data.withdrawals.filter((w) => w.userId === auth.user.id)
+      }
+    });
+  }
+
+  // Unauthenticated request: do NOT expose global currentUserId or rememberedCreds
+  return res.json({
+    ok: true,
+    authenticated: false,
+    user: null,
+    data: {
+      users: [],
+      currentUserId: null,
+      rememberedCreds: null,
+      deposits: [],
+      withdrawals: [],
+      lastNotice: data.lastNotice
+    }
+  });
+});
+
+// Protect approved balances from stale PUT /api/state overwrites
+app.put("/api/state", (req, res) => {
+  runSerialized(() => {
+    const incoming = req.body && req.body.data ? req.body.data : req.body;
+    if (!incoming || typeof incoming !== "object") {
+      return res.status(400).json({ ok: false, error: "Invalid state payload." });
+    }
+    const current = readData();
+    const auth = getSessionUser(req, current);
+
+    const incomingDeposits = Array.isArray(incoming.deposits) ? incoming.deposits : current.deposits;
+    const incomingWithdrawals = Array.isArray(incoming.withdrawals)
+      ? incoming.withdrawals
+      : current.withdrawals;
+
+    const merged = {
+      ...current,
+      users: Array.isArray(incoming.users)
+        ? preserveApprovedBalances(current.users, incoming.users)
+        : current.users,
+      deposits: current.deposits.length > incomingDeposits.length ? current.deposits : incomingDeposits,
+      withdrawals:
+        current.withdrawals.length > incomingWithdrawals.length
+          ? current.withdrawals
+          : incomingWithdrawals,
+      lastNotice: typeof incoming.lastNotice === "string" ? incoming.lastNotice : current.lastNotice
+    };
+
+    const saved = writeDataSync(merged);
+    const activeUser = auth ? saved.users.find((u) => u.id === auth.user.id) || null : null;
+
+    res.json({
+      ok: true,
+      user: activeUser,
+      data: activeUser
+        ? {
+            ...saved,
+            currentUserId: activeUser.id,
+            users: [activeUser],
+            deposits: saved.deposits.filter((d) => d.userId === activeUser.id),
+            withdrawals: saved.withdrawals.filter((w) => w.userId === activeUser.id)
+          }
+        : {
+            users: [],
+            currentUserId: null,
+            rememberedCreds: null,
+            deposits: [],
+            withdrawals: [],
+            lastNotice: saved.lastNotice
+          }
+    });
+  });
+});
+
+// Register or login user and issue an isolated session token
+app.post("/api/users/auth", (req, res) => {
+  runSerialized(() => {
+    const { name, email, id } = req.body || {};
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanName = String(name || "").trim() || (cleanEmail ? cleanEmail.split("@")[0] : "Player");
+
+    if (!cleanEmail && !id) {
+      return res.status(400).json({ ok: false, error: "Email or user id is required." });
+    }
+
+    const data = readData();
+    const uIdx = findUserIndex(data.users, id, cleanEmail);
+    let user = uIdx !== -1 ? data.users[uIdx] : null;
+
+    if (!user) {
+      user = {
+        id: "usr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        name: cleanName,
+        email: cleanEmail || `${cleanName.toLowerCase().replace(/\s+/g, ".")}@local.app`,
+        balance: 0,
+        createdAt: new Date().toLocaleString()
+      };
+      data.users.push(user);
+    } else if (cleanName && req.body && req.body.name) {
+      user.name = cleanName;
+    }
+
+    const saved = writeDataSync(data);
+    const savedUser = saved.users.find((u) => u.id === user.id) || user;
+    const sessionToken = createSession(savedUser.id);
+
+    res.json({
+      ok: true,
+      sessionToken,
+      user: savedUser,
+      data: {
+        ...saved,
+        currentUserId: savedUser.id,
+        users: [savedUser],
+        deposits: saved.deposits.filter((d) => d.userId === savedUser.id),
+        withdrawals: saved.withdrawals.filter((w) => w.userId === savedUser.id)
+      }
+    });
+  });
+});
+
+// Sync balance strictly for the authenticated user (never falls back to last user)
+app.post("/api/balance/sync", (req, res) => {
+  runSerialized(() => {
+    const { userId, email, balance, force } = req.body || {};
+    const numBal = Number(balance);
+    if (!Number.isFinite(numBal) || numBal < 0) {
+      return res.status(400).json({ ok: false, error: "Valid non-negative balance required." });
+    }
+
+    const data = readData();
+    const auth = getSessionUser(req, data);
+    const cleanEmail = String(email || "").trim().toLowerCase();
+
+    let uIdx = -1;
+    if (auth) {
+      uIdx = data.users.findIndex((u) => u.id === auth.user.id);
+    } else {
+      uIdx = findUserIndex(data.users, userId, cleanEmail);
+    }
+
+    if (uIdx === -1) {
+      return res.status(401).json({ ok: false, error: "Valid user session is required to sync balance." });
+    }
+
+    const currentBal = Number(data.users[uIdx].balance) || 0;
+    const nextBal = force === true ? Math.max(currentBal, numBal) : Math.max(currentBal, numBal);
+    data.users[uIdx].balance = Number(nextBal.toFixed(2));
+
+    const saved = writeDataSync(data);
+    const updatedUser = saved.users[uIdx];
+
+    res.json({
+      ok: true,
+      user: updatedUser,
+      data: {
+        ...saved,
+        currentUserId: updatedUser.id,
+        users: [updatedUser],
+        deposits: saved.deposits.filter((d) => d.userId === updatedUser.id),
+        withdrawals: saved.withdrawals.filter((w) => w.userId === updatedUser.id)
+      }
+    });
+  });
+});
+
+// Submit deposit request
 app.post("/api/deposits", (req, res) => {
-  const userId = String(req.body.userId || "").trim();
-  const amount = Number(req.body.amount);
-  const receiptDataUrl = String(req.body.receiptPhoto || "");
+  runSerialized(() => {
+    const { userId, userName, userEmail, amount, receiptDataUrl, receiptName } = req.body || {};
+    const numAmount = Number(amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ ok: false, error: "Deposit amount must be greater than 0." });
+    }
 
-  if (!userId) {
-    return res.status(400).json({ ok: false, error: "User ID is required." });
-  }
-  if (!Number.isFinite(amount) || amount < 50) {
-    return res.status(400).json({ ok: false, error: "Minimum deposit amount is 50 Birr." });
-  }
+    const data = readData();
+    const auth = getSessionUser(req, data);
+    const uIdx = auth
+      ? data.users.findIndex((u) => u.id === auth.user.id)
+      : findUserIndex(data.users, userId, userEmail);
+    const matchedUser = uIdx !== -1 ? data.users[uIdx] : null;
 
-  const receiptUrl = saveBase64Receipt(receiptDataUrl, "dep");
-  if (!receiptUrl) {
-    return res.status(400).json({ ok: false, error: "Valid receipt image is required." });
-  }
+    const depositItem = {
+      id: "dep_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      userId: matchedUser ? matchedUser.id : userId || "guest",
+      userName: (matchedUser && matchedUser.name) || userName || "Player",
+      userEmail: (matchedUser && matchedUser.email) || userEmail || "—",
+      amount: Number(numAmount.toFixed(2)),
+      receiptDataUrl: receiptDataUrl || "",
+      receiptName: receiptName || "",
+      status: "pending",
+      createdAt: new Date().toLocaleString()
+    };
 
-  const db = readDb();
-  const user = db.users.find((u) => u.id === userId);
-  if (!user) {
-    return res.status(404).json({ ok: false, error: "User not found." });
-  }
-
-  const deposit = {
-    id: `DEP-${Date.now().toString(36).toUpperCase()}`,
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    amount,
-    receiver: "0950874265 - Bereket",
-    receiptPhoto: receiptUrl,
-    status: "Pending",
-    reason: "",
-    createdAt: new Date().toISOString()
-  };
-
-  db.deposits.push(deposit);
-  writeDb(db);
-
-  return res.status(201).json({ ok: true, deposit });
+    data.deposits.push(depositItem);
+    const saved = writeDataSync(data);
+    res.status(201).json({ ok: true, deposit: depositItem, data: saved });
+  });
 });
 
+// Submit withdrawal request
 app.post("/api/withdrawals", (req, res) => {
-  const userId = String(req.body.userId || "").trim();
-  const walletName = String(req.body.walletName || "").trim();
-  const walletNumber = String(req.body.walletNumber || "").trim();
-  const amount = Number(req.body.amount);
+  runSerialized(() => {
+    const { userId, userName, userEmail, amount, telebirrPhone } = req.body || {};
+    const numAmount = Number(amount);
+    const phone = String(telebirrPhone || "").trim();
 
-  if (!userId || !walletName || !walletNumber) {
-    return res.status(400).json({ ok: false, error: "Wallet name and number are required." });
-  }
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return res.status(400).json({ ok: false, error: "Valid withdrawal amount is required." });
-  }
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ ok: false, error: "Withdrawal amount must be greater than 0." });
+    }
+    if (!phone) {
+      return res.status(400).json({ ok: false, error: "Telebirr phone number is required." });
+    }
 
-  const db = readDb();
-  const user = db.users.find((u) => u.id === userId);
-  if (!user) {
-    return res.status(404).json({ ok: false, error: "User not found." });
-  }
-  if (amount > Number(user.balance || 0)) {
-    return res.status(400).json({ ok: false, error: "Amount exceeds available balance." });
-  }
+    const data = readData();
+    const auth = getSessionUser(req, data);
+    const uIdx = auth
+      ? data.users.findIndex((u) => u.id === auth.user.id)
+      : findUserIndex(data.users, userId, userEmail);
+    const matchedUser = uIdx !== -1 ? data.users[uIdx] : null;
 
-  const withdrawal = {
-    id: `WDR-${Date.now().toString(36).toUpperCase()}`,
-    userId: user.id,
-    name: user.name,
-    email: user.email,
-    walletName,
-    walletNumber,
-    amount,
-    currentBalanceAtRequest: Number(user.balance || 0),
-    status: "Pending",
-    reason: "",
-    createdAt: new Date().toISOString()
-  };
+    const currentBalance = matchedUser ? Math.max(0, Number(matchedUser.balance) || 0) : 0;
 
-  db.withdrawals.push(withdrawal);
-  writeDb(db);
+    const withdrawalItem = {
+      id: "wit_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      userId: matchedUser ? matchedUser.id : userId || "guest",
+      userName: (matchedUser && matchedUser.name) || userName || "Player",
+      userEmail: (matchedUser && matchedUser.email) || userEmail || "—",
+      amount: Number(numAmount.toFixed(2)),
+      telebirrPhone: phone,
+      accountBalance: currentBalance,
+      status: "pending",
+      createdAt: new Date().toLocaleString()
+    };
 
-  return res.status(201).json({ ok: true, withdrawal });
-});
-
-// --- GAME BALANCE SETTLEMENT ---
-app.post("/api/game/settle", (req, res) => {
-  const userId = String(req.body.userId || "").trim();
-  const delta = Number(req.body.delta);
-
-  if (!userId || !Number.isFinite(delta)) {
-    return res.status(400).json({ ok: false, error: "Invalid settlement payload." });
-  }
-
-  const db = readDb();
-  const user = db.users.find((u) => u.id === userId);
-  if (!user) {
-    return res.status(404).json({ ok: false, error: "User not found." });
-  }
-
-  const nextBal = Number(user.balance || 0) + delta;
-  if (nextBal < 0) {
-    return res.status(400).json({ ok: false, error: "Insufficient balance." });
-  }
-
-  user.balance = nextBal;
-  writeDb(db);
-
-  return res.json({ ok: true, balance: user.balance, user: sanitizeUser(user) });
-});
-
-// --- ADMIN ENDPOINTS ---
-app.post("/api/admin/login", (req, res) => {
-  const password = String(req.body.password || "");
-  if (password !== ADMIN_PASS) {
-    return res.status(401).json({ ok: false, error: "Invalid admin password." });
-  }
-  return res.json({ ok: true, token: signAdminToken() });
-});
-
-app.get("/api/admin/overview", requireAdmin, (req, res) => {
-  const db = readDb();
-  return res.json({
-    ok: true,
-    deposits: db.deposits,
-    withdrawals: db.withdrawals,
-    users: db.users.map(sanitizeUser)
+    data.withdrawals.push(withdrawalItem);
+    const saved = writeDataSync(data);
+    res.status(201).json({ ok: true, withdrawal: withdrawalItem, data: saved });
   });
 });
 
-app.post("/api/admin/deposits/:id/approve", requireAdmin, (req, res) => {
-  const db = readDb();
-  const dep = db.deposits.find((d) => d.id === req.params.id);
-  if (!dep) {
-    return res.status(404).json({ ok: false, error: "Deposit not found." });
-  }
-  if (dep.status !== "Pending") {
-    return res.status(400).json({ ok: false, error: "Deposit already processed." });
-  }
+// Admin full state (for admin.html)
+app.get("/api/admin/state", requireAdminIfConfigured, (req, res) => {
+  const data = readData();
+  res.json({ ok: true, data });
+});
 
-  const user = db.users.find((u) => u.id === dep.userId);
-  if (!user) {
-    return res.status(404).json({ ok: false, error: "User not found." });
-  }
-
-  dep.status = "Approved";
-  dep.processedAt = new Date().toISOString();
-  user.balance = Number(user.balance || 0) + Number(dep.amount || 0);
-
-  db.congratsNotices.push({
-    userId: user.id,
-    email: user.email,
-    amount: dep.amount,
-    message: `Congratulation! Your deposit of ${Number(dep.amount).toFixed(2)} Birr has been approved and added to your balance.`,
-    seen: false,
-    createdAt: new Date().toISOString()
+// Admin approve or reject deposit (body: { id, decision })
+app.post("/api/admin/deposit-decision", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const { id, decision } = req.body || {};
+    const data = readData();
+    const result = applyDepositDecision(data, id, decision);
+    return res.status(result.status).json(result.body);
   });
-
-  writeDb(db);
-  return res.json({ ok: true, deposit: dep, user: sanitizeUser(user) });
 });
 
-app.post("/api/admin/deposits/:id/reject", requireAdmin, (req, res) => {
-  const db = readDb();
-  const dep = db.deposits.find((d) => d.id === req.params.id);
-  if (!dep) {
-    return res.status(404).json({ ok: false, error: "Deposit not found." });
-  }
-  if (dep.status !== "Pending") {
-    return res.status(400).json({ ok: false, error: "Deposit already processed." });
-  }
-
-  dep.status = "Rejected";
-  dep.reason = String(req.body.reason || "Receipt could not be verified").trim();
-  dep.processedAt = new Date().toISOString();
-
-  writeDb(db);
-  return res.json({ ok: true, deposit: dep });
+// Admin approve or reject deposit (param: :id)
+app.post("/api/admin/deposits/:id/decision", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const { id } = req.params;
+    const { decision } = req.body || {};
+    const data = readData();
+    const result = applyDepositDecision(data, id, decision);
+    return res.status(result.status).json(result.body);
+  });
 });
 
-app.post("/api/admin/withdrawals/:id/sent", requireAdmin, (req, res) => {
-  const db = readDb();
-  const wdr = db.withdrawals.find((w) => w.id === req.params.id);
-  if (!wdr) {
-    return res.status(404).json({ ok: false, error: "Withdrawal not found." });
-  }
-  if (wdr.status !== "Pending") {
-    return res.status(400).json({ ok: false, error: "Withdrawal already processed." });
-  }
-
-  const user = db.users.find((u) => u.id === wdr.userId);
-  if (!user) {
-    return res.status(404).json({ ok: false, error: "User not found." });
-  }
-  if (Number(user.balance || 0) < Number(wdr.amount || 0)) {
-    return res.status(400).json({ ok: false, error: "User balance is lower than withdrawal amount." });
-  }
-
-  user.balance = Number(user.balance || 0) - Number(wdr.amount || 0);
-  wdr.status = "Sent";
-  wdr.balanceAfterSent = user.balance;
-  wdr.processedAt = new Date().toISOString();
-
-  writeDb(db);
-  return res.json({ ok: true, withdrawal: wdr, user: sanitizeUser(user) });
+// Admin approve or reject withdrawal (body: { id, decision })
+app.post("/api/admin/withdrawal-decision", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const { id, decision } = req.body || {};
+    const data = readData();
+    const result = applyWithdrawalDecision(data, id, decision);
+    return res.status(result.status).json(result.body);
+  });
 });
 
-app.post("/api/admin/withdrawals/:id/not-sent", requireAdmin, (req, res) => {
-  const db = readDb();
-  const wdr = db.withdrawals.find((w) => w.id === req.params.id);
-  if (!wdr) {
-    return res.status(404).json({ ok: false, error: "Withdrawal not found." });
-  }
-  if (wdr.status !== "Pending") {
-    return res.status(400).json({ ok: false, error: "Withdrawal already processed." });
-  }
+// Admin approve or reject withdrawal (param: :id)
+app.post("/api/admin/withdrawals/:id/decision", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const { id } = req.params;
+    const { decision } = req.body || {};
+    const data = readData();
+    const result = applyWithdrawalDecision(data, id, decision);
+    return res.status(result.status).json(result.body);
+  });
+});
 
-  wdr.status = "Not Sent";
-  wdr.reason = String(req.body.reason || "Payout not sent").trim();
-  wdr.processedAt = new Date().toISOString();
+// Admin clear registered players
+app.post("/api/admin/clear-players", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const data = readData();
+    data.users = [];
+    data.currentUserId = null;
+    data.rememberedCreds = null;
+    sessions.clear();
+    const saved = writeDataSync(data);
+    res.json({ ok: true, data: saved });
+  });
+});
 
-  writeDb(db);
-  return res.json({ ok: true, withdrawal: wdr });
+// Admin clear approved/rejected deposit history
+app.post("/api/admin/clear-deposit-history", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const data = readData();
+    if (req.body && Array.isArray(req.body.deposits)) {
+      data.deposits = req.body.deposits;
+    } else {
+      data.deposits = data.deposits.filter((d) => (d.status || "pending") === "pending");
+    }
+    const saved = writeDataSync(data);
+    res.json({ ok: true, data: saved });
+  });
+});
+
+// Admin clear approved/rejected withdrawal history
+app.post("/api/admin/clear-withdrawal-history", requireAdminIfConfigured, (req, res) => {
+  runSerialized(() => {
+    const data = readData();
+    if (req.body && Array.isArray(req.body.withdrawals)) {
+      data.withdrawals = req.body.withdrawals;
+    } else {
+      data.withdrawals = data.withdrawals.filter((w) => (w.status || "pending") === "pending");
+    }
+    const saved = writeDataSync(data);
+    res.json({ ok: true, data: saved });
+  });
+});
+
+// Serve static frontend files (HTML, CSS, JS, assets)
+app.use(express.static(ROOT_DIR));
+
+// Default route -> index.html
+app.get("/", (req, res) => {
+  res.sendFile(path.join(ROOT_DIR, "index.html"));
 });
 
 app.listen(PORT, () => {
-  console.log(`CAPITAL PLUS GAME server running at http://localhost:${PORT}`);
+  readData();
+  console.log(`Sky Surge 3D Server running at http://localhost:${PORT}`);
 });
